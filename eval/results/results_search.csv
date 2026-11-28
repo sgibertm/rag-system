@@ -1,0 +1,6 @@
+﻿search;mode;rerank;questions;hit@3;hit@5;avg_query_ms
+Vector;vector;no;60;0.8;0.867;15.8
+BM25;bm25;no;60;0.783;0.833;1.8
+Hybrid;hybrid;no;60;0.85;0.9;16.6
+Vector + re-ranking;vector;yes;60;0.85;0.917;352.1
+Hybrid + re-ranking;hybrid;yes;60;0.833;0.9;337.7

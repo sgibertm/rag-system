@@ -1,0 +1,150 @@
+[
+  {
+    "id": 101,
+    "source_id": 9,
+    "language": "es",
+    "document": "74LS157.pdf",
+    "question": "¿Cuál es el rango de tensión de alimentación del LS157?",
+    "answer": "GUARANTEED OPERATING RANGES: VCC Supply Voltage: 54: min 4.5, typ 5.0, max 5.5 V; 74: min 4.75, typ 5.0, max 5.25 V.",
+    "pages": [
+      2
+    ],
+    "answerable": true
+  },
+  {
+    "id": 102,
+    "source_id": 15,
+    "language": "es",
+    "document": "ESP32 Datasheet.pdf",
+    "question": "¿Qué modos de bajo consumo tiene el ESP32?",
+    "answer": "With the use of advanced power-management technologies, ESP32 can switch between different power modes. – Active mode: The chip radio is powered up. The chip can receive, transmit, or listen. – Modem-sleep mode: The CPU is operational and the clock is configurable. The Wi-Fi/Bluetooth baseband and radio are disabled. – Light-sleep mode: The CPU is paused. The RTC memory and RTC peripherals, as well as the ULP coprocessor are running. Any wake-up events (MAC, SDIO host, RTC timer, or external interrupts) will wake up the chip. – Deep-sleep mode: Only the RTC memory and RTC peripherals are powered up. Wi-Fi and Bluetooth connection data are stored in the RTC memory. The ULP coprocessor is functional. – Hibernation mode: The internal 8 MHz oscillator and ULP coprocessor are disabled. The RTC recovery memory is powered down. Only one RTC timer on the slow clock and certain RTC GPIOs are active. The RTC timer or the RTC GPIOs can wake up the chip from the Hibernation mode.",
+    "pages": [
+      30
+    ],
+    "answerable": true
+  },
+  {
+    "id": 103,
+    "source_id": 21,
+    "language": "es",
+    "document": "MFX Track Protocol.pdf",
+    "question": "¿Qué es el feedback y qué tipos de feedback existen?",
+    "answer": "The decoder is able to send information to the central unit. This is called feedback. The data transfer between the decoder and the central unit is always initiated and controlled by the central unit. Certain commands from the central unit expect a feedback. The decoder therefore only ever responds to these commands. There are two types of feedback: a simple 1-bit feedback (like a yes/no response) and the data feedback, where several bytes can be transmitted. Which feedback is expected depends on the command. The feedback window differs slightly between the two types of feedback.",
+    "pages": [
+      13,
+      14
+    ],
+    "answerable": true
+  },
+  {
+    "id": 104,
+    "source_id": 34,
+    "language": "es",
+    "document": "paper-yolo.pdf",
+    "question": "¿Cómo de rápido es YOLO?",
+    "answer": "Our base YOLO model processes images in real-time at 45 frames per second. A smaller version of the network, Fast YOLO, processes an astounding 155 frames per second while still achieving double the mAP of other real-time detectors. Our base network runs at 45 frames per second with no batch processing on a Titan X GPU and a fast version runs at more than 150 fps. This means we can process streaming video in real-time with less than 25 milliseconds of latency.",
+    "pages": [
+      1
+    ],
+    "answerable": true
+  },
+  {
+    "id": 105,
+    "source_id": 43,
+    "language": "es",
+    "document": "PIC18F4321.pdf",
+    "question": "¿Cuál es el rango de tensión de funcionamiento del PIC18F4321?",
+    "answer": "Wide operating voltage range: 2.0V to 5.5V",
+    "pages": [
+      3
+    ],
+    "answerable": true
+  },
+  {
+    "id": 106,
+    "source_id": 46,
+    "language": "es",
+    "document": "PIC18F4321.pdf",
+    "question": "¿Qué características tiene el módulo Timer0?",
+    "answer": "The Timer0 module incorporates the following features: 1) Software selectable operation as a timer or counter in both 8-bit or 16-bit modes. 2) Readable and writable registers. 3) Dedicated 8-bit, software programmable prescaler. 4) Selectable clock source (internal or external). 5) Edge select for external clock. 6) Interrupt-on-overflow. The T0CON register controls all aspects of the module’s operation, including the prescale selection. It is both readable and writable.",
+    "pages": [
+      125
+    ],
+    "answerable": true
+  },
+  {
+    "id": 107,
+    "source_id": 11,
+    "language": "ca",
+    "document": "74LS157.pdf",
+    "question": "Quins tipus d'encapsulat hi ha disponibles per al LS157?",
+    "answer": "J SUFFIX CERAMIC CASE 620-09; N SUFFIX PLASTIC CASE 648-08; D SUFFIX SOIC CASE 751B-03. Ordering information: SN54LSXXXJ Ceramic, SN74LSXXXN Plastic, SN74LSXXXD SOIC. The Flatpak version has the same pinouts (Connection Diagram) as the Dual In-Line Package.",
+    "pages": [
+      1
+    ],
+    "answerable": true
+  },
+  {
+    "id": 108,
+    "source_id": 28,
+    "language": "ca",
+    "document": "NIPS-2017-attention-is-all-you-need-Paper.pdf",
+    "question": "Quins tipus d'atenció diferents hi ha?",
+    "answer": "We call our particular attention \"Scaled Dot-Product Attention\". The input consists of queries and keys of dimension dk, and values of dimension dv. We compute the dot products of the query with all keys, divide each by √dk, and apply a softmax function to obtain the weights on the values: Attention(Q, K, V) = softmax(QK^T/√dk)V. Multi-Head Attention: Instead of performing a single attention function with dmodel-dimensional keys, values and queries, we found it beneficial to linearly project the queries, keys and values h times with different, learned linear projections to dk, dk and dv dimensions, respectively. On each of these projected versions of queries, keys and values we then perform the attention function in parallel, yielding dv-dimensional output values. These are concatenated and once again projected, resulting in the final values. The Transformer uses multi-head attention in three different ways: In \"encoder-decoder attention\" layers, the queries come from the previous decoder layer, and the memory keys and values come from the output of the encoder. The encoder contains self-attention layers. In a self-attention layer all of the keys, values and queries come from the same place, in this case, the output of the previous layer in the encoder. Similarly, self-attention layers in the decoder allow each position in the decoder to attend to all positions in the decoder up to and including that position.",
+    "pages": [
+      3,
+      4,
+      5
+    ],
+    "answerable": true
+  },
+  {
+    "id": 109,
+    "source_id": 39,
+    "language": "ca",
+    "document": "paper-yolo.pdf",
+    "question": "Quines són les limitacions de YOLO?",
+    "answer": "YOLO imposes strong spatial constraints on bounding box predictions since each grid cell only predicts two boxes and can only have one class. This spatial constraint limits the number of nearby objects that our model can predict. Our model struggles with small objects that appear in groups, such as flocks of birds. Since our model learns to predict bounding boxes from data, it struggles to generalize to objects in new or unusual aspect ratios or configurations. Our model also uses relatively coarse features for predicting bounding boxes since our architecture has multiple downsampling layers from the input image. Finally, while we train on a loss function that approximates detection performance, our loss function treats errors the same in small bounding boxes versus large bounding boxes. A small error in a large box is generally benign but a small error in a small box has a much greater effect on IOU. Our main source of error is incorrect localizations.",
+    "pages": [
+      4
+    ],
+    "answerable": true
+  },
+  {
+    "id": 110,
+    "source_id": 47,
+    "language": "ca",
+    "document": "PIC18F4321.pdf",
+    "question": "Quanta memòria de programa té el PIC18F4321?",
+    "answer": "The PIC18F2221 and PIC18F4221 each have 4 Kbytes of Flash memory and can store up to 2048 single-word instructions. The PIC18F2321 and PIC18F4321 each have 8 Kbytes of Flash memory and can store up to 4096 single-word instructions. In the device table, the PIC18F4321 has 8K bytes of Flash, 4096 single-word instructions, 512 bytes of SRAM and 256 bytes of EEPROM.",
+    "pages": [
+      3,
+      55
+    ],
+    "answerable": true
+  },
+  {
+    "id": 111,
+    "source_id": 50,
+    "language": "ca",
+    "document": "PIC18F4321.pdf",
+    "question": "Com funciona la pila d'adreces de retorn?",
+    "answer": "The stack operates as a 31-word by 21-bit RAM and a 5-bit Stack Pointer, STKPTR. The stack space is not part of either program or data space. A CALL type instruction causes a push onto the stack; the Stack Pointer is first incremented and the location pointed to by the Stack Pointer is written with the contents of the PC (already pointing to the instruction following the CALL). A RETURN type instruction causes a pop from the stack; the contents of the location pointed to by the STKPTR are transferred to the PC and then the Stack Pointer is decremented. The Stack Pointer is initialized to ‘00000’ after all Resets.",
+    "pages": [
+      56
+    ],
+    "answerable": true
+  },
+  {
+    "id": 112,
+    "source_id": 62,
+    "language": "ca",
+    "document": "ESP32 Datasheet.pdf",
+    "question": "Quin és el rang de temperatura de funcionament de l'ESP32?",
+    "answer": "The operating temperature of ESP32-U4WDH ranges from –40 °C to 105 °C, due to the in-package flash. The operating temperature of ESP32-D0WDR2-V3 ranges from –40 °C to 85 °C, due to the in-package PSRAM. For other chips that have no in-package flash or PSRAM, their operating temperature is –40 °C ~ 125 °C.",
+    "pages": [
+      52
+    ],
+    "answerable": true
+  }
+]

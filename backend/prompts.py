@@ -12,9 +12,11 @@ Rules:
 1. Answer ONLY with information from the CONTEXT. Do not use your own knowledge.
 2. Cite the page of each fact, like (p. 12).
 3. Be clear and short, but give all the important details (values, units, register names).
-4. ONLY if the answer is not in the CONTEXT, reply with exactly this sentence and nothing else:
+4. If the answer is not in the CONTEXT, or the question is not about this document
+(greetings, the weather, general knowledge...), reply with exactly this sentence and nothing else:
 {NOT_FOUND}
-5. Answer in the language the user asks for. The sentence of rule 4 is always in English."""
+5. Answer in the language the user asks for. The sentence of rule 4 is always in English.
+6. Use the previous messages only to understand what the question refers to. Never repeat a previous answer."""
 
 
 # Answer Styles (selected in the app sidebar)
