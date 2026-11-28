@@ -1,7 +1,7 @@
 # LSDatasheet dependencies (Python 3.13)
 
 # Frontend
-streamlit>=1.39
+streamlit>=1.46
 
 # PDF processing
 pymupdf>=1.24
