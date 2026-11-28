@@ -1,112 +1,174 @@
-"""
-eval_llm.py: Experiment 3 (compare local LLMs).
-Reads the chunks that eval_retrieval.py saved in eval/retrieved.json.
+# eval_llm.py: Experiment 3, which local LLM writes the best answers?
+# The search is fixed: every model gets exactly the same chunks for each question
+# (the ones eval_retrieval.py saved in eval/data/retrieved.json), so any difference
+# comes only from the LLM. The prompt is the same as in the app (backend/prompts.py).
+# For every question and model we save:
+# - the answer, to grade it by hand: 1 correct, 0.5 partially correct, 0 wrong
+# - if the model said "I don't know" (abstention)
+# - the seconds it took
+# Metrics (assignment, section 4.2):
+# - Accuracy: average grade of the answerable questions
+# - Abstention: % of unanswerable questions where the model says it doesn't know,
+#   and how many answerable questions it wrongly refused
+# - Latency: average seconds per answer
+#
+# Run from the repo root, with Ollama open:
+#   python -m eval.eval_llm            asks every question to every model, saves eval/results/results_llm.csv
+# #   (then fill the "score" column of the CSV by hand)
+#   python -m eval.eval_llm summary    prints the metrics of every model
 
-Run from the repo root:
-  python -m eval.eval_llm            -> asks every question to every model, saves eval/results_llm.csv
-  python -m eval.eval_llm summary    -> prints accuracy, abstention and latency per model
-"""
 import csv
 import json
 import os
 import platform
 import sys
 
-from backend.llm import generate, LLMError
+from backend.llm import LLMError, generate
 from backend.prompts import build_rag_messages, clean_answer, is_abstention
 from backend.schemas import Chunk
 
-# Models to compare (change them if computer cannot run)
-MODELS = ["qwen2.5:3b", "llama3.2:3b"]
-TOP_K = 5
-TEMPERATURE = 0.1
+QUESTIONS = "eval/data/questions.json"
+RETRIEVED = "eval/data/retrieved.json"
+RESULTS = "eval/results/results_llm.csv"
 
-QUESTIONS = "eval/questions.json"
-RETRIEVED = "eval/retrieved.json"
-RESULTS = "eval/results_llm.csv"
-DELIM = ";"  # Excel in Spanish opens ";" files correctly
+MODELS = ["qwen2.5:3b", "gemma3:4b-it-q4_K_M"]   # change them if your computer can't run them
+TOP_K = 5            # chunks given to the LLM (same as the app)
+TEMPERATURE = 0.1    # low, so the answers are stable and comparable
+
+COLUMNS = ["model", "id", "document", "answerable", "question", "expected_answer",
+           "answer", "abstained", "seconds", "score"]
 
 
-if len(sys.argv) > 1 and sys.argv[1] == "summary":
-    # Reads the CSV after the manual grading
-    rows = list(csv.DictReader(open(RESULTS, encoding="utf-8-sig"), delimiter=DELIM))
-    for model in sorted({r["model"] for r in rows}):
-        mine = [r for r in rows if r["model"] == model]
+# Loading
+def load_json(path):
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
 
-        # Separate answerable and unanswerable questions for evaluation
-        answerable = [r for r in mine if r["answerable"] == "yes"]
-        unanswerable = [r for r in mine if r["answerable"] == "no"]
 
-        # Calculate accuracy using only manually graded answerable questions
-        graded = [float(r["score"].replace(",", ".")) for r in answerable if r["score"].strip() != ""]
+def get_chunks(retrieved, question_id):
+    # retrieved.json has the chunks as dictionaries, the prompt needs Chunk objects
+    chunks = []
+    for data in retrieved[str(question_id)][:TOP_K]:
+        chunks.append(Chunk(**data))
+    return chunks
 
-        # Check whether the model correctly abstained from unanswerable questions
-        refused = [r for r in unanswerable if r["abstained"] == "yes"]
 
-        # Count cases where the model abstained despite having enough information
-        wrongly_refused = [r for r in answerable if r["abstained"] == "yes"]
-
-        # Calculate average generation time (excluding initial model loading)
-        avg_seconds = sum(float(r["seconds"]) for r in mine) / len(mine)
-
-        print("Model:", model)
-        if graded:
-            print("  Accuracy:", round(sum(graded) / len(graded), 3), f"({len(graded)}/{len(answerable)} answerable questions graded)")
-        else:
-            print("  Accuracy: fill the 'score' column first")
-        print("  Abstention:", f"{len(refused)}/{len(unanswerable)} unanswerable questions declined")
-        print("  Wrongly refused:", f"{len(wrongly_refused)}/{len(answerable)} answerable questions")
-        print("  Average time per answer:", round(avg_seconds, 2), "s")
-else:
-    # Asks every question to every model
-    if not os.path.exists(RETRIEVED):
-        print("Missing", RETRIEVED, "- run eval_retrieval.py first to save the retrieved chunks.")
-        sys.exit(1)
-
-    questions = json.load(open(QUESTIONS, encoding="utf-8"))
-    # retrieved.json format: {"1": [{"page": 3, "text": "..."}, ...], "2": [...]}
-    retrieved = json.load(open(RETRIEVED, encoding="utf-8"))
-
-    # The assignment asks to always note down the hardware
-    print("Hardware:", platform.platform(), "|", platform.processor(), "| CPUs:", os.cpu_count())
-    print("Also write down your GPU and RAM in the report.")
+# Asking
+def ask_model(model, questions, retrieved):
+    # Asks every question to one model and returns one row per question
+    generate([{"role": "user", "content": "Hi"}], model)   # warm-up: loads the model, not timed
 
     rows = []
-    try:
-        for model in MODELS:
-            # First call loads the model into memory (warm-up), so its time is not measured
-            generate([{"role": "user", "content": "Hi"}], model)
-            for q in questions:
-                # Use the same retrieved chunks for every model to ensure a fair comparison
-                chunks = [Chunk(**c) for c in retrieved[str(q["id"])][:TOP_K]]
-              
-                # Same prompt as the app (backend/prompts.py), so we evaluate the real system
-                messages = build_rag_messages(q["question"], chunks)
+    for question in questions:
+        chunks = get_chunks(retrieved, question["id"])
+        messages = build_rag_messages(question["question"], chunks)   # same prompt as the app
+        raw_answer, seconds = generate(messages, model, TEMPERATURE)
 
-                # Generate an answer using the same temperature for all models
-                raw, seconds = generate(messages, model, TEMPERATURE)
-                answer = clean_answer(raw)
-                abstained = "yes" if is_abstention(raw) else "no"
-                rows.append({
-                    "model": model,
-                    "id": q["id"],
-                    "document": q["document"],
-                    "answerable": "yes" if q["answerable"] else "no",
-                    "question": q["question"],
-                    "expected_answer": q["answer"] or "",
-                    "answer": answer,
-                    "abstained": abstained,
-                    "seconds": round(seconds, 2),
-                    "score": "",
-                })
-                print(model, "| question", q["id"], "|", round(seconds, 2), "s")
-    except LLMError as e:
-        print(e)
-        sys.exit(1)
+        rows.append({
+            "model": model,
+            "id": question["id"],
+            "document": question["document"],
+            "answerable": "yes" if question["answerable"] else "no",
+            "question": question["question"],
+            "expected_answer": question["answer"] or "",
+            "answer": clean_answer(raw_answer),
+            "abstained": "yes" if is_abstention(raw_answer) else "no",
+            "seconds": round(seconds, 2),
+            "score": "",   # filled by hand
+        })
+        print(f"{model} | question {question['id']} | {seconds:.2f} s")
+    return rows
 
-    # Save all model outputs in a CSV for manual evaluation
+
+def save_rows(rows):
     with open(RESULTS, "w", newline="", encoding="utf-8-sig") as f:
-        writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()), delimiter=DELIM)
+        writer = csv.DictWriter(f, fieldnames=COLUMNS, delimiter=";")   # ";" for Excel in Spanish
         writer.writeheader()
         writer.writerows(rows)
-    print("Saved", RESULTS, "- now fill the 'score' column by hand and run: python -m eval.eval_llm summary")
+
+
+# Summary
+def read_rows():
+    with open(RESULTS, encoding="utf-8-sig") as f:
+        return list(csv.DictReader(f, delimiter=";"))
+
+
+def summarize_model(model, rows):
+    # Prints the 3 metrics of one model
+    answerable = []
+    unanswerable = []
+    for row in rows:
+        if row["model"] != model:
+            continue
+        if row["answerable"] == "yes":
+            answerable.append(row)
+        else:
+            unanswerable.append(row)
+
+    # Accuracy: only the answerable questions that are already graded
+    # (Excel in Spanish writes 0,5 instead of 0.5)
+    scores = []
+    for row in answerable:
+        if row["score"].strip() != "":
+            scores.append(float(row["score"].replace(",", ".")))
+
+    # Abstention: "I don't know" where it should (unanswerable) and where it shouldn't (answerable)
+    declined = 0
+    for row in unanswerable:
+        if row["abstained"] == "yes":
+            declined += 1
+
+    wrongly_refused = 0
+    for row in answerable:
+        if row["abstained"] == "yes":
+            wrongly_refused += 1
+
+    # Latency: average of all the answers of this model
+    total_seconds = 0
+    for row in answerable + unanswerable:
+        total_seconds += float(row["seconds"])
+    n_answers = len(answerable) + len(unanswerable)
+
+    print("Model:", model)
+    if scores:
+        print(f"  Accuracy: {sum(scores) / len(scores):.3f} ({len(scores)}/{len(answerable)} answerable questions graded)")
+    else:
+        print("  Accuracy: fill the 'score' column first")
+    if unanswerable:
+        print(f"  Abstention: {declined}/{len(unanswerable)} unanswerable questions declined "
+              f"({declined / len(unanswerable):.0%})")
+    print(f"  Wrongly refused: {wrongly_refused}/{len(answerable)} answerable questions")
+    print(f"  Average time per answer: {total_seconds / n_answers:.2f} s")
+
+
+# Main
+if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "summary":
+        rows = read_rows()
+        models = []
+        for row in rows:
+            if row["model"] not in models:
+                models.append(row["model"])
+        for model in models:
+            summarize_model(model, rows)
+        sys.exit(0)
+
+    if not os.path.exists(RETRIEVED):
+        print("Missing", RETRIEVED, "- first run: python -m eval.eval_retrieval save")
+        sys.exit(1)
+
+    questions = load_json(QUESTIONS)
+    retrieved = load_json(RETRIEVED)
+
+    print("Hardware:", platform.platform(), "|", platform.processor(), "| CPUs:", os.cpu_count())
+
+    rows = []
+    for model in MODELS:
+        try:
+            rows.extend(ask_model(model, questions, retrieved))
+        except LLMError as error:
+            print(error)
+            sys.exit(1)
+        save_rows(rows)   # saved after every model, so a crash doesn't lose everything
+
+    print("Saved", RESULTS)

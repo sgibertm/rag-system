@@ -6,8 +6,8 @@ MIN_PAGES_FOR_HEADER_REMOVAL = 4  # shorter documents are not cleaned
 EDGE_LINES = 4                    # lines checked at the top and bottom of each page
 
 # Chunking
-CHUNK_SIZE = 1000   # max characters per chunk
-OVERLAP = 200       # characters repeated between consecutive chunks
+CHUNK_SIZE = 800    # max characters per chunk (best in Experiment 2)
+OVERLAP = 150       # characters repeated between consecutive chunks
 MIN_CHUNK = 50      # shorter chunks are thrown away
 
 # Embeddings
@@ -29,7 +29,7 @@ CANDIDATES = 20          # chunks taken from each search before combining them
 RRF_K = 60               # standard value from the RRF paper
 
 # LLM (Ollama)
-LLM_MODEL = "qwen2.5:3b"   # local open-weight model
+LLM_MODEL = "gemma3:4b-it-q4_K_M"   # local open-weight model (best in Experiment 3)
 TEMPERATURE = 0.1          # low = more precise, high = more creative
 
 # Welcome Summary

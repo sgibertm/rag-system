@@ -1,0 +1,11 @@
+﻿experiment;embedding_model;chunk_size;overlap;questions;hit@3;hit@5;prep_seconds;avg_query_ms;chunks
+embeddings;sentence-transformers/all-MiniLM-L6-v2;800;150;60;0.817;0.85;15.9;11.1;1923
+embeddings;BAAI/bge-small-en-v1.5;800;150;60;0.8;0.9;53.3;15.0;1923
+embeddings;intfloat/multilingual-e5-small;800;150;60;0.8;0.867;37.5;11.9;1923embeddings (questions_multilingual);sentence-transformers/all-MiniLM-L6-v2;800;150;12;0.583;0.667;15.1;8.2;1923
+embeddings (questions_multilingual);BAAI/bge-small-en-v1.5;800;150;12;0.583;0.583;52.7;25.2;1923
+embeddings (questions_multilingual);intfloat/multilingual-e5-small;800;150;12;0.75;0.917;37.6;14.7;1923
+chunking;intfloat/multilingual-e5-small;400;80;60;0.767;0.817;37.7;15.7;3702
+chunking;intfloat/multilingual-e5-small;800;150;60;0.8;0.867;41.6;15.9;1923
+chunking;intfloat/multilingual-e5-small;1000;200;60;0.767;0.833;38.2;15.9;1580
+chunking;intfloat/multilingual-e5-small;1500;300;60;0.7;0.767;33.5;16.2;1102
+save;intfloat/multilingual-e5-small;800;150;60;0.8;0.867;37.2;15.8;1923
