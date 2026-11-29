@@ -73,6 +73,13 @@ python -m venv .venv
 .venv\Scripts\Activate.ps1
 ```
 
+If PowerShell says that running scripts is disabled on this system, allow them only for this
+terminal window and activate again:
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.venv\Scripts\Activate.ps1
+```
+
 When it is active, you will see `(.venv)` at the start of the terminal line. You have to activate it again
 every time you open a new terminal.
 
