@@ -3,8 +3,11 @@
 # - Empty state: three steps that explain the app before a PDF is uploaded
 # - Welcome summary: the first message after a PDF is uploaded (backend/summarizer.py)
 # - Messages: the chat history in bubbles, like a messaging app (assignment, section 3.1)
-# - Sources: the pages of every answer and the chunks used, in an expandable section
+# - Sources: the pages of every answer (buttons that open the page in the viewer)
+#   and the chunks used, in an expandable section
 # - Questions: sends the question to the backend and writes the answer token by token
+# With a PDF loaded the page has two columns: the chat on the left and the PDF viewer
+# (viewer.py) on the right.
 
 import base64
 import html
@@ -14,11 +17,13 @@ import streamlit as st
 
 from backend.api import LLMError, answer, finish_answer, summarize
 from frontend.state import add_message
+from frontend.viewer import go_to_page, is_busy, render_viewer
 
 
 LOGO_PATH = Path(__file__).parent.parent / "assets" / "rag-logo.png"   # blue logo
 USER_AVATAR = ":material/person:"
 ASSISTANT_AVATAR = "assets/rag-icon.png"
+CHAT_HEIGHT = 640   # px of the box with the messages (it scrolls), the question box goes below
 
 
 # Header
@@ -68,18 +73,25 @@ def render_empty_state():
 
 
 # Sources
-def render_sources(sources):
-    # Page pills (each page once, sorted) and the text of every chunk used
+def open_source_page(key):
+    # Called when a page button is clicked: shows that page in the viewer
+    page = st.session_state[key]
+    if page is not None:   # None if the selected button is clicked again
+        go_to_page(page)
+
+
+def render_sources(sources, index):
+    # Page buttons (each page once, sorted) and the text of every chunk used.
+    # index = position of the message in the history, so every answer has its own buttons
     pages = []
     for source in sources:
         if source["page"] not in pages:
             pages.append(source["page"])
     pages.sort()
 
-    pills = ""
-    for page in pages:
-        pills += f'<span class="lsd-page-pill">p. {page}</span>'
-    st.markdown(f'<div class="lsd-pages">Sources: {pills}</div>', unsafe_allow_html=True)
+    key = f"sources_{index}"
+    st.pills("Sources", pages, format_func=lambda page: f"p. {page}", key=key,
+             on_change=open_source_page, args=(key,), disabled=is_busy())
 
     with st.expander(f"See the text used ({len(sources)} passages)"):
         for source in sources:
@@ -90,7 +102,7 @@ def render_sources(sources):
 
 
 # Messages
-def render_message(message):
+def render_message(message, index):
     # One bubble: blue on the right for the user, white on the left for the assistant
     if message["role"] == "user":
         with st.chat_message("user", avatar=USER_AVATAR):
@@ -105,13 +117,14 @@ def render_message(message):
         else:
             st.markdown(message["content"])
             if message["sources"]:
-                render_sources(message["sources"])
+                render_sources(message["sources"], index)
 
 
 # Welcome Summary
 def write_welcome():
-    # Summary of the whole document, written once when the PDF is loaded
-    st.session_state.need_summary = False
+    # Summary of the whole document, written once when the PDF is loaded.
+    # need_summary only changes to False at the end: if the run is stopped halfway
+    # (any click makes Streamlit start again), the summary is started again too
     settings = st.session_state.settings
 
     language = settings["language"]
@@ -122,9 +135,12 @@ def write_welcome():
         try:
             welcome = summarize(st.session_state.doc["doc_id"], language)
         except LLMError as error:
+            st.session_state.need_summary = False   # do not try again in a loop
             st.error(str(error))
             return
+    st.session_state.need_summary = False
     add_message("assistant", welcome)
+    st.rerun()   # draw the page again, so the viewer arrows work again
 
 
 # Questions
@@ -132,7 +148,7 @@ def answer_question(question):
     # Shows the question, streams the answer and saves both in the history
     history = list(st.session_state.messages)   # previous messages, without this question
     add_message("user", question)
-    render_message(st.session_state.messages[-1])
+    render_message(st.session_state.messages[-1], len(st.session_state.messages) - 1)
 
     with st.chat_message("assistant", avatar=ASSISTANT_AVATAR):
         try:
@@ -147,13 +163,15 @@ def answer_question(question):
     text, abstained = finish_answer(full_text)
     if abstained:
         sources = None
+    else:
+        go_to_page(sources[0]["page"])   # the viewer opens the page of the best chunk
     add_message("assistant", text, sources, abstained)
     st.rerun()   # draw it again from the history, with its sources and colours
 
 
 # Chat Page
 def render_chat():
-    # Without a PDF: the empty state. With a PDF: welcome + history + question box
+    # Without a PDF: the empty state. With a PDF: chat on the left and PDF viewer on the right
     render_header()
 
     if st.session_state.doc is None:
@@ -161,12 +179,22 @@ def render_chat():
         st.chat_input("Upload a PDF to start", disabled=True)
         return
 
-    if st.session_state.need_summary:
-        write_welcome()
+    chat_column, viewer_column = st.columns([3, 2], gap="large")
 
-    for message in st.session_state.messages:
-        render_message(message)
+    # The viewer is drawn first: answer_question() calls st.rerun() at the end,
+    # and anything drawn after it would not appear while the answer is being written
+    with viewer_column:
+        render_viewer()
 
-    question = st.chat_input("Ask something about the document...")
-    if question:
-        answer_question(question)
+    with chat_column:
+        messages_box = st.container(height=CHAT_HEIGHT, border=False)
+        with messages_box:
+            if st.session_state.need_summary:
+                write_welcome()
+            for index, message in enumerate(st.session_state.messages):
+                render_message(message, index)
+
+        question = st.chat_input("Ask something about the document...", key="question")
+        if question:
+            with messages_box:
+                answer_question(question)

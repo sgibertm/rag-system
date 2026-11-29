@@ -3,7 +3,7 @@
 # with st.markdown. Our own HTML elements use classes that start with "lsd-"
 # (LSDatasheet), so they never clash with the classes of Streamlit.
 # Sections: Page, Sidebar (brand, document card, controls, footer), Header,
-# Empty State, Chat Bubbles, Sources and Chat Input.
+# Empty State, Chat Bubbles, Sources, Chat Input and PDF Viewer.
 # The colors of the native sidebar widgets come from [theme.sidebar] in .streamlit/config.toml.
 
 import streamlit as st
@@ -385,18 +385,25 @@ CSS = """
     to   { opacity: 1; transform: translateY(0); }
 }
 
-/* Sources */
-.lsd-pages { margin-top: 10px; font-size: 0.8rem; color: #64748b; }
-
-.lsd-page-pill {
-    display: inline-block;
+/* Sources: page buttons under each answer (st.pills) */
+[data-testid="stChatMessage"] [data-testid="stWidgetLabel"] p {
+    font-size: 0.75rem;
+    color: #64748b;
+}
+[data-testid="stChatMessage"] button[data-variant="pills"] {
+    min-height: 26px;
+    padding: 0 0.7rem;
     background: #eef2ff;
-    color: #1d4ed8;
     border: 1px solid #c7d2fe;
-    border-radius: 999px;
-    padding: 1px 10px;
-    margin: 0 4px 4px 0;
+    color: #1d4ed8;
     font-weight: 600;
+}
+[data-testid="stChatMessage"] button[data-variant="pills"] p { font-size: 0.78rem; }
+[data-testid="stChatMessage"] button[data-variant="pills"]:hover { background: #e0e7ff; }
+[data-testid="stChatMessage"] button[data-variant="pills"][aria-checked="true"] {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+    color: #ffffff;
 }
 
 .lsd-chunk {
@@ -416,6 +423,19 @@ CSS = """
 [data-testid="stChatInput"] {
     border-radius: 16px;
     box-shadow: 0 8px 24px rgba(30, 58, 138, 0.12);
+}
+
+/* PDF Viewer */
+.lsd-viewer-counter {
+    text-align: center;
+    font-size: 0.85rem;
+    color: #475569;
+    font-variant-numeric: tabular-nums;
+}
+[data-testid="stImage"] img {
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
 }
 
 </style>
