@@ -29,7 +29,7 @@ Final project of *Deep Learning & Neural Networks* (La Salle, 2026/27).
 **When you ask a question**
 1. We look for the 5 most relevant chunks with **hybrid search**: embeddings (similar meaning) plus BM25 (exact words like `TMR0IF`), combined with Reciprocal Rank Fusion. Optionally, a cross-encoder reorders them (**re-ranking**).
 2. The chunks, the question and the last messages of the chat are sent to the local LLM (Gemma 3 4B through Ollama).
-3. The answer appears in the chat with its pages, and you can open "See the text used" to read the exact chunks.
+3. The answer appears in the chat with its pages, and the PDF viewer next to the chat jumps to the page of the best chunk. You can click any page of an answer to open it in the viewer, or open "See the text used" to read the exact chunks.
 
 ---
 
@@ -117,7 +117,7 @@ The app opens in the browser at http://localhost:8501.
 
 1. Upload a PDF in the sidebar. The app checks that it is a real PDF and that it has text (scanned, image-only PDFs are rejected with a message).
 2. Wait for the welcome summary. With a long datasheet (like the 396 pages of the PIC18F4321) it can take 1–2 minutes the first time.
-3. Ask your questions in the chat. Each answer shows its pages; click "See the text used" to see the chunks.
+3. Ask your questions in the chat. Each answer shows its pages: click one to see it in the PDF viewer on the right, or click "See the text used" to see the chunks. The arrows of the viewer move through the whole document.
 
 In the sidebar you can change the answer style, the language, the temperature, the search mode, the number
 of chunks and turn re-ranking on or off.
@@ -155,6 +155,7 @@ rag-system/
 ├── frontend/               # Streamlit interface
 │   ├── sidebar.py          # left panel: upload and settings
 │   ├── chat.py             # header, chat and sources
+│   ├── viewer.py           # PDF viewer next to the chat
 │   ├── state.py            # what the app remembers between reruns
 │   └── styles.py           # CSS
 ├── eval/                   # evaluation (Part B)
