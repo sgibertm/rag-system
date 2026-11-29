@@ -190,7 +190,7 @@ Run everything from the root of the repository with the virtual environment acti
 
 ### Results
 
-Hardware: MacBook Air, Apple Silicon (arm64), 8 CPUs, XX GB of RAM, macOS 26.6.
+Hardware: MacBook Air, Apple Silicon (arm64), 8 CPUs, 16 GB of RAM, macOS 26.6.
 
 **Experiment 1: embedding models** (chunks of 800/150, 1,923 chunks)
 
