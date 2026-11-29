@@ -1,4 +1,14 @@
+# chat.py: the main part of the app, on the right of the sidebar.
+# - Header: logo, title and subtitle
+# - Empty state: three steps that explain the app before a PDF is uploaded
+# - Welcome summary: the first message after a PDF is uploaded (backend/summarizer.py)
+# - Messages: the chat history in bubbles, like a messaging app (assignment, section 3.1)
+# - Sources: the pages of every answer and the chunks used, in an expandable section
+# - Questions: sends the question to the backend and writes the answer token by token
+
+import base64
 import html
+from pathlib import Path
 
 import streamlit as st
 
@@ -6,16 +16,26 @@ from backend.api import LLMError, answer, finish_answer, summarize
 from frontend.state import add_message
 
 
+LOGO_PATH = Path(__file__).parent.parent / "assets" / "rag-logo.png"   # blue logo
 USER_AVATAR = ":material/person:"
 ASSISTANT_AVATAR = "assets/rag-icon.png"
 
+
 # Header
+@st.cache_data
+def logo_base64():
+    # Read only once: the logo goes inside HTML, so it has to be base64 text
+    return base64.b64encode(LOGO_PATH.read_bytes()).decode()
+
+
 def render_header():
-    st.markdown("""
+    st.markdown(f"""
         <div class="lsd-header">
-            <div class="lsd-title">LSDatasheet</div>
-            <div class="lsd-subtitle">Chat with your datasheets: answers with page references.</div>
-            <span class="lsd-badge">● Runs locally</span>
+            <img class="lsd-header-logo" src="data:image/png;base64,{logo_base64()}">
+            <div>
+                <div class="lsd-title">LSDatasheet</div>
+                <div class="lsd-subtitle">Chat with your datasheets: answers with page references.</div>
+            </div>
         </div>
     """, unsafe_allow_html=True)
 
@@ -49,6 +69,7 @@ def render_empty_state():
 
 # Sources
 def render_sources(sources):
+    # Page pills (each page once, sorted) and the text of every chunk used
     pages = []
     for source in sources:
         if source["page"] not in pages:
@@ -70,6 +91,7 @@ def render_sources(sources):
 
 # Messages
 def render_message(message):
+    # One bubble: blue on the right for the user, white on the left for the assistant
     if message["role"] == "user":
         with st.chat_message("user", avatar=USER_AVATAR):
             # The hidden marker makes the CSS paint this bubble as the user's
@@ -88,6 +110,7 @@ def render_message(message):
 
 # Welcome Summary
 def write_welcome():
+    # Summary of the whole document, written once when the PDF is loaded
     st.session_state.need_summary = False
     settings = st.session_state.settings
 
@@ -106,6 +129,7 @@ def write_welcome():
 
 # Questions
 def answer_question(question):
+    # Shows the question, streams the answer and saves both in the history
     history = list(st.session_state.messages)   # previous messages, without this question
     add_message("user", question)
     render_message(st.session_state.messages[-1])
@@ -129,6 +153,7 @@ def answer_question(question):
 
 # Chat Page
 def render_chat():
+    # Without a PDF: the empty state. With a PDF: welcome + history + question box
     render_header()
 
     if st.session_state.doc is None:

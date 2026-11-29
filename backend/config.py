@@ -1,3 +1,7 @@
+# config.py: all the settings of LSDatasheet in one place.
+# The other files read their values from here, so to change a model, the chunk size
+# or the number of chunks we only touch this file.
+
 # PDF Loading
 MIN_CHARS_PER_PAGE = 20           # a page with fewer characters counts as empty
 MIN_TEXT_PAGE_RATIO = 0.1         # at least 10% of the pages must have text

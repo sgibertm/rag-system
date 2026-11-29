@@ -1,3 +1,13 @@
+# sidebar.py: the left panel of the app.
+# From top to bottom:
+# - Brand: logo, name and tagline
+# - Document: upload the PDF and a card with its pages, chunks and status
+# - Response: answer style, language and temperature
+# - Retrieval: search mode, number of chunks and re-ranking
+# - Footer: clear the conversation and the local models in use
+# Everything chosen here is saved in st.session_state.settings, which chat.py
+# sends to the backend with every question.
+
 import base64
 import html
 import time
@@ -6,38 +16,37 @@ from pathlib import Path
 import streamlit as st
 
 from backend import config
-from backend.api import DEFAULT_SETTINGS, STYLES, prepare_document
+from backend.api import DEFAULT_SETTINGS, prepare_document
 from frontend.state import reset_conversation
-
 
 LOGO_PATH = Path(__file__).parent.parent / "assets" / "rag-logo-white.png"
 
-# Value sent to the backend -> short label shown in the UI
+# Value sent to the backend to short label shown in the UI
 LANGUAGES = {"Auto": "Auto", "English": "EN", "Spanish": "ES", "Catalan": "CA", "French": "FR"}
 STYLE_LABELS = {"Concise": "Concise", "Descriptive": "Detailed", "Practical examples": "Examples"}
 SEARCH_MODES = {"hybrid": "Hybrid", "vector": "Vector", "bm25": "Keyword"}
 
-# Small line icons (Lucide style). They use currentColor, so CSS decides their color.
+# Small line icons in SVG. They use currentColor, so the CSS decides their color.
 ICON_FILE = """<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
 stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4"/>
 <path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/>
 <path d="M9 13h6M9 17h4"/></svg>"""
+ICON_CHECK = """<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>"""
 ICON_CPU = """<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
 stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/>
 <path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>"""
 
 
-def section(title, meta=""):
-    # Section label; meta = optional text aligned to the right
-    meta_html = f'<span class="lsd-section-meta">{meta}</span>' if meta else ""
-    st.markdown(f'<div class="lsd-section"><span>{title}</span>{meta_html}</div>',
-                unsafe_allow_html=True)
+def section(title):
+    # Small grey title above each group of controls
+    st.markdown(f'<div class="lsd-section">{title}</div>', unsafe_allow_html=True)
 
 
 # Brand
 @st.cache_data
 def logo_base64():
-    # Read once: the logo goes inside HTML, so it needs to be base64 text
+    # Read only once: the logo goes inside HTML, so it has to be base64 text
     return base64.b64encode(LOGO_PATH.read_bytes()).decode()
 
 
@@ -67,7 +76,7 @@ def render_upload():
             st.session_state.messages = []
         return
 
-    # A new file: process it (only once, not on every rerun)
+    # A new file: it is processed only once, not on every rerun
     file_key = f"{uploaded.name}-{uploaded.size}"
     if file_key != st.session_state.doc_key:
         data = uploaded.getvalue()
@@ -75,15 +84,15 @@ def render_upload():
         with st.spinner("Reading and indexing the PDF..."):
             try:
                 doc = prepare_document(data, uploaded.name)
-            except ValueError as error:
+            except ValueError as error:   # not a PDF, or a scanned PDF without text
                 st.session_state.doc = None
                 st.session_state.pdf_bytes = None
                 st.error(str(error))
                 return
-        doc["index_seconds"] = time.perf_counter() - start   # shown in the card (latency metric)
+        doc["index_seconds"] = time.perf_counter() - start   # shown in the card
         st.session_state.doc = doc
         st.session_state.doc_key = file_key
-        st.session_state.pdf_bytes = data      # the viewer needs the original file
+        st.session_state.pdf_bytes = data      # original file, to show its pages
         st.session_state.viewer_page = 1
         reset_conversation()
 
@@ -91,23 +100,35 @@ def render_upload():
 
 
 def render_doc_card(doc):
+    # Card with the name of the PDF, its size and a "Ready" tick
     name = html.escape(doc["name"])
     seconds = doc.get("index_seconds")
-    indexed = f" · indexed in {seconds:.1f}s" if seconds else ""
+    indexed = ""
+    if seconds:
+        indexed = f'<span class="lsd-doc-time">Indexed in {seconds:.1f} s</span>'
+
     st.markdown(f"""
         <div class="lsd-doc">
             <div class="lsd-doc-icon">{ICON_FILE}</div>
             <div class="lsd-doc-body">
                 <div class="lsd-doc-name" title="{name}">{name}</div>
-                <div class="lsd-doc-meta">{doc["n_pages"]:,} pages · {doc["n_chunks"]:,} chunks</div>
+                <div class="lsd-doc-meta">
+                    <span>{doc["n_pages"]:,} pages</span>
+                    <span class="lsd-doc-sep"></span>
+                    <span>{doc["n_chunks"]:,} chunks</span>
+                </div>
             </div>
         </div>
-        <div class="lsd-doc-foot"><span class="lsd-live"></span>Ready{indexed}</div>
+        <div class="lsd-doc-foot">
+            <span class="lsd-check">{ICON_CHECK}</span>Ready
+            {indexed}
+        </div>
     """, unsafe_allow_html=True)
 
 
 # Settings
 def render_answer_settings():
+    # Optional feature 1: style, language and temperature of the answer
     section("Response")
 
     style = st.segmented_control("Style", list(STYLE_LABELS), format_func=STYLE_LABELS.get,
@@ -118,7 +139,7 @@ def render_answer_settings():
     temperature = st.slider("Temperature", 0.0, 1.0, DEFAULT_SETTINGS["temperature"], 0.05,
                             help="Low = precise, high = creative")
 
-    # segmented_control and pills return None if the user clicks the selected option again
+    # segmented_control and pills return None if the selected option is clicked again
     return {
         "style": style or "Concise",
         "language": language or "Auto",
@@ -127,14 +148,20 @@ def render_answer_settings():
 
 
 def render_search_settings():
+    # Optional features 3 and 4: hybrid search and re-ranking
     section("Retrieval")
+
     mode = st.segmented_control("Search mode", list(SEARCH_MODES), format_func=SEARCH_MODES.get,
                                 default=DEFAULT_SETTINGS["mode"], key="mode", width="stretch")
     k = st.slider("Chunks used", 1, 10, DEFAULT_SETTINGS["k"])
     rerank = st.toggle("Re-ranking", value=DEFAULT_SETTINGS["rerank"],
                        help="Reorders the chunks with a cross-encoder: more precise, a bit slower")
-    mode = mode or DEFAULT_SETTINGS["mode"]   # None if the selected option is clicked again
-    return {"k": k, "mode": mode, "rerank": rerank}
+
+    return {
+        "mode": mode or DEFAULT_SETTINGS["mode"],
+        "k": k,
+        "rerank": rerank,
+    }
 
 
 # Footer
@@ -144,7 +171,7 @@ def render_footer():
         reset_conversation()
         st.rerun()
 
-    # Only reads the model names from config.py, nothing in the backend changes
+    # Only reads the model names from config.py, so it is always up to date
     llm = html.escape(config.LLM_MODEL)
     embeddings = html.escape(config.EMBEDDING_MODEL.split("/")[-1])
     st.markdown(f"""
@@ -152,7 +179,11 @@ def render_footer():
             <div class="lsd-workspace-icon">{ICON_CPU}</div>
             <div class="lsd-workspace-body">
                 <div class="lsd-workspace-name">Local workspace<span class="lsd-live"></span></div>
-                <div class="lsd-workspace-meta">{llm} · {embeddings}</div>
+                <div class="lsd-workspace-meta">
+                    <span>{llm}</span>
+                    <span class="lsd-doc-sep"></span>
+                    <span>{embeddings}</span>
+                </div>
             </div>
         </div>
     """, unsafe_allow_html=True)

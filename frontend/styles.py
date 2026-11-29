@@ -1,7 +1,17 @@
+# styles.py: all the CSS of the app, in one place.
+# Streamlit has no option to style its components, so we inject a <style> block
+# with st.markdown. Our own HTML elements use classes that start with "lsd-"
+# (LSDatasheet), so they never clash with the classes of Streamlit.
+# Sections: Page, Sidebar (brand, document card, controls, footer), Header,
+# Empty State, Chat Bubbles, Sources and Chat Input.
+# The colors of the native sidebar widgets come from [theme.sidebar] in .streamlit/config.toml.
+
 import streamlit as st
 
 CSS = """
 <style>
+
+@import url("https://fonts.googleapis.com/css2?family=Sora:wght@400;600&display=swap");
 
 /* Page */
 .stApp {
@@ -19,9 +29,8 @@ CSS = """
 /* Top bar of Streamlit: transparent so the background shows */
 [data-testid="stHeader"] { background: transparent; }
 
-/* ===================== Sidebar =====================
-   Colors of the native widgets come from [theme.sidebar] in .streamlit/config.toml.
-   Palette: one surface (white 3.5%), one border (white 7%), three text greys, one blue. */
+/* Sidebar
+   Palette: one surface (white 3.5%), one border (white 7%), three greys for text, one blue. */
 [data-testid="stSidebar"] {
     --sb-surface: rgba(255, 255, 255, 0.035);
     --sb-surface-hover: rgba(255, 255, 255, 0.06);
@@ -31,10 +40,15 @@ CSS = """
     --sb-text-3: #6b7486;
     --sb-accent: #4f8cff;
     --sb-radius: 10px;
-    width: 320px !important;
-    min-width: 320px !important;
     border-right: 1px solid var(--sb-border);
     font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+/* Fixed width only while the sidebar is open: when it is hidden, the chat takes all the space */
+[data-testid="stSidebar"][data-collapsed="false"],
+[data-testid="stSidebar"][aria-expanded="true"] {
+    width: 320px !important;
+    min-width: 320px !important;
 }
 
 /* Less empty space above the brand (the collapse button area) */
@@ -70,23 +84,12 @@ CSS = """
 
 /* Section labels */
 .lsd-section {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
     margin: 1.1rem 0 0.1rem;
     font-size: 0.7rem;
     font-weight: 600;
     letter-spacing: 0.07em;
     text-transform: uppercase;
     color: var(--sb-text-3);
-}
-.lsd-section-meta {
-    font-size: 0.72rem;
-    font-weight: 500;
-    letter-spacing: 0;
-    text-transform: none;
-    color: var(--sb-text-2);
-    font-variant-numeric: tabular-nums;
 }
 
 /* File uploader: compact drop zone */
@@ -101,8 +104,11 @@ CSS = """
     border-color: var(--sb-accent);
     background: rgba(79, 140, 255, 0.06);
 }
-[data-testid="stSidebar"] [data-testid="stFileUploaderDropzoneInstructions"] span,
-[data-testid="stSidebar"] [data-testid="stFileUploaderDropzoneInstructions"] small {
+/* Streamlit writes "200MB per file • PDF" and has no option to change it,
+   so we hide its text and write our own with ::after */
+[data-testid="stSidebar"] [data-testid="stFileUploaderDropzoneInstructions"] span { display: none; }
+[data-testid="stSidebar"] [data-testid="stFileUploaderDropzoneInstructions"] > div::after {
+    content: "PDF, up to 200 MB";
     font-size: 0.75rem;
     color: var(--sb-text-3);
 }
@@ -144,7 +150,17 @@ CSS = """
     overflow: hidden;
     text-overflow: ellipsis;
 }
-.lsd-doc-meta { font-size: 0.72rem; color: var(--sb-text-3); margin-top: 1px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lsd-doc-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.72rem;
+    color: var(--sb-text-3);
+    margin-top: 2px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+.lsd-doc-sep { width: 1px; height: 10px; background: rgba(255, 255, 255, 0.14); }
 .lsd-doc-foot {
     display: flex;
     align-items: center;
@@ -157,6 +173,21 @@ CSS = """
     border-radius: 0 0 var(--sb-radius) var(--sb-radius);
     margin-top: -1px;
 }
+
+/* Ready tick */
+.lsd-check {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: rgba(74, 222, 128, 0.15);
+    color: #4ade80;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.lsd-check svg { width: 9px; height: 9px; }
+.lsd-doc-time { margin-left: auto; font-variant-numeric: tabular-nums; }
 
 /* Segmented control and pills */
 [data-testid="stSidebar"] button[data-variant="segmented_control"],
@@ -186,7 +217,7 @@ CSS = """
 [data-testid="stSidebar"] button[data-variant="segmented_control"] { flex: 1; padding: 0 0.4rem; }
 [data-testid="stSidebar"] button[data-variant="pills"] { flex: 1; padding: 0 0.3rem; min-width: 0; }
 
-/* Footer: clear button + local workspace */
+/* Sidebar Footer: clear button + local workspace */
 [data-testid="stSidebar"] [data-testid="stButton"] button {
     justify-content: flex-start;
     font-size: 0.8rem;
@@ -236,6 +267,9 @@ CSS = """
     gap: 7px;
 }
 .lsd-workspace-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
     font-size: 0.7rem;
     color: var(--sb-text-3);
     white-space: nowrap;
@@ -245,30 +279,31 @@ CSS = """
 .lsd-live { width: 6px; height: 6px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.15); }
 
 /* Header */
-.lsd-header { margin-bottom: 1.5rem; }
+.lsd-header {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    margin-bottom: 2rem;
+}
+
+.lsd-header-logo { width: 84px; height: 84px; object-fit: contain; flex-shrink: 0; }
 
 .lsd-title {
-    font-size: 2.4rem;
-    font-weight: 800;
+    font-family: "Sora", Inter, -apple-system, sans-serif;
+    font-size: 3.2rem;
+    font-weight: 600;
     letter-spacing: -0.03em;
-    background: linear-gradient(90deg, #1d4ed8, #6366f1);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+    line-height: 1.05;
+    color: #0f172a;
     margin: 0;
 }
 
-.lsd-subtitle { color: #64748b; margin-top: 0.2rem; }
-
-.lsd-badge {
-    display: inline-block;
-    margin-top: 0.6rem;
-    background: white;
-    border: 1px solid #c7d2fe;
-    color: #1d4ed8;
-    border-radius: 999px;
-    padding: 2px 12px;
-    font-size: 0.75rem;
-    font-weight: 600;
+.lsd-subtitle {
+    font-family: "Sora", Inter, -apple-system, sans-serif;
+    font-size: 1.1rem;
+    font-weight: 400;
+    color: #64748b;
+    margin-top: 0.45rem;
 }
 
 /* Empty State */
@@ -383,19 +418,10 @@ CSS = """
     box-shadow: 0 8px 24px rgba(30, 58, 138, 0.12);
 }
 
-/* Footer */
-.lsd-footer { text-align: center; color: #94a3b8; font-size: 0.8rem; margin-top: 2rem; }
-
-/* PDF Viewer */
-.lsd-viewer-counter {
-    text-align: center;
-    font-size: 0.85rem;
-    color: #475569;
-}
-
 </style>
 """
 
 
 def apply_styles():
+    # Called once at the start of app.py, before anything is drawn
     st.markdown(CSS, unsafe_allow_html=True)
