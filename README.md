@@ -111,8 +111,11 @@ used (a few hundred MB), so the first run needs internet and is slower.
 
 With the virtual environment active and Ollama open:
 ```bash
-streamlit run app.py
+python -m streamlit run app.py
 ```
+It's important to use `python -m streamlit` instead of only `streamlit`: it makes sure the Streamlit of the virtual
+environment is used, and not another one installed on your computer.
+
 The app opens in the browser at http://localhost:8501.
 
 1. Upload a PDF in the sidebar. The app checks that it is a real PDF and that it has text (scanned, image-only PDFs are rejected with a message).
