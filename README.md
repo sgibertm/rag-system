@@ -10,10 +10,9 @@ model, the vector database and the LLM. No commercial APIs are used and no data 
 
 Final project of *Deep Learning & Neural Networks* (La Salle, 2026/27).
 
-**Team**
-- Sandra de Olano (sandra.deolano)
-- Júlia Escoriza (julia.escoriza)
-- Sara Gibert (sara.gibert)
+**Team:** Sandra de Olano, Júlia Escoriza, Sara Gibert
+
+**My contribution (Sara):** LLM integration with Ollama, the Streamlit interface (chat, settings and PDF viewer), testing, and improvements to the embedding step.
 
 ---
 
